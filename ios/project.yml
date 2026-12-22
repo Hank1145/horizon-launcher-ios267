@@ -1,0 +1,20 @@
+name: HorizonLauncher
+options: { bundleIdPrefix: dev.rook, deploymentTarget: { iOS: "26.0" } }
+targets:
+  HorizonLauncher:
+    type: application
+    platform: iOS
+    deploymentTarget: "26.0"
+    sources: [HorizonLauncher]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.rook.horizonlauncher
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_KEY_UILaunchStoryboardName: ""
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        SWIFT_VERSION: "6.0"
+        GENERATE_INFOPLIST_FILE: YES
+        MARKETING_VERSION: "2.0"
+        CURRENT_PROJECT_VERSION: "2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

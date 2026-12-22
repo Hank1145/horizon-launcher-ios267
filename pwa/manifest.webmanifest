@@ -1,0 +1,3 @@
+{"name":"Horizon Launcher","short_name":"Horizon","start_url":".","display":"standalone",
+ "background_color":"#101012","theme_color":"#101012",
+ "icons":[{"src":"icon-1024.png","sizes":"1024x1024","type":"image/png","purpose":"any"}]}
