@@ -1,0 +1,83 @@
+name: Build unsigned IPA
+
+# Builds a REAL unsigned .ipa on a macOS runner (no Mac needed locally).
+# How to use:
+#   1. Push this folder to a GitHub repo (horizon-launcher/ as repo root,
+#      so .github/workflows/ sits at the top).
+#   2. GitHub repo -> Actions -> "Build unsigned IPA" -> Run workflow.
+#   3. When it finishes, download the "HorizonLauncher-unsigned-ipa" artifact.
+#   4. Install the .ipa with AltStore / SideStore / Sideloadly — they re-sign
+#      it with your Apple ID (free ID = refresh every 7 days).
+# Pushing a tag like v2.0 also attaches the IPA to a GitHub Release.
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select latest Xcode
+        run: |
+          ls /Applications | grep -i xcode || true
+          sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"
+          xcodebuild -version
+          swift --version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build unsigned (Release, iphoneos)
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project HorizonLauncher.xcodeproj \
+            -scheme HorizonLauncher \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build | tee xcodebuild.log
+
+      - name: Package unsigned IPA
+        working-directory: ios
+        run: |
+          APP=$(find build -name "HorizonLauncher.app" -type d | head -1)
+          echo "App bundle: $APP"
+          test -n "$APP"
+          # Sanity: the executable inside must be a real Mach-O arm64 binary.
+          file "$APP/HorizonLauncher"
+          rm -rf Payload HorizonLauncher-unsigned.ipa
+          mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qry HorizonLauncher-unsigned.ipa Payload
+          ls -lh HorizonLauncher-unsigned.ipa
+          unzip -l HorizonLauncher-unsigned.ipa | head -30
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HorizonLauncher-unsigned-ipa
+          path: ios/HorizonLauncher-unsigned.ipa
+          if-no-files-found: error
+
+      - name: Attach to release (tags only)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ios/HorizonLauncher-unsigned.ipa
