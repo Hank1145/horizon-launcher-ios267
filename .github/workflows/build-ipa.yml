@@ -22,7 +22,11 @@ jobs:
   build-ipa:
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Fetch repo (checkout workaround)
+        run: |
+          curl -L "https://codeload.github.com/${{ github.repository }}/tar.gz/refs/heads/${{ github.ref_name }}" -o repo.tar.gz
+          tar xzf repo.tar.gz --strip-components=1
+          ls -la
 
       - name: Select latest Xcode
         run: |
